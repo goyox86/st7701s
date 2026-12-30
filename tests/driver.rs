@@ -66,12 +66,15 @@ impl embedded_hal::delay::DelayNs for Delay {
     }
 }
 
-/// A panel that copies only the area it is given, as a real scan-out does.
+/// A panel that has only what is written to it, as a real scan-out does.
 struct Panel {
     log: Log,
     shown: Rc<RefCell<Vec<u8>>>,
     bpp: usize,
+    width: usize,
     fail: Rc<RefCell<bool>>,
+    /// Column, row and pixels of each write since the last flush.
+    written: Vec<(u16, u16, usize)>,
 }
 
 impl ScanoutInterface for Panel {
@@ -85,18 +88,22 @@ impl ScanoutInterface for Panel {
         Ok(())
     }
 
-    fn present(&mut self, frame: &[u8], stride: usize, area: Area) -> Result<(), Self::Error> {
+    fn write(&mut self, x: u16, y: u16, pixels: &[u8]) -> Result<(), Self::Error> {
         if *self.fail.borrow() {
-            return Err("present");
+            return Err("write");
         }
+        let start = (y as usize * self.width + x as usize) * self.bpp;
+        self.shown.borrow_mut()[start..start + pixels.len()].copy_from_slice(pixels);
+        self.written.push((x, y, pixels.len() / self.bpp));
+        Ok(())
+    }
+
+    fn end_frame(&mut self, area: Area) -> Result<(), Self::Error> {
+        // Each row of the area once, and nothing else.
+        let rows = area.y..area.y + area.height;
+        let want: Vec<_> = rows.map(|y| (area.x, y, area.width as usize)).collect();
+        assert_eq!(std::mem::take(&mut self.written), want);
         self.log.borrow_mut().push(Call::Present(area));
-        let mut shown = self.shown.borrow_mut();
-        shown.resize(frame.len(), 0);
-        for y in area.y as usize..(area.y + area.height) as usize {
-            let start = y * stride + area.x as usize * self.bpp;
-            let end = start + area.width as usize * self.bpp;
-            shown[start..end].copy_from_slice(&frame[start..end]);
-        }
         Ok(())
     }
 }
@@ -118,12 +125,15 @@ impl Rig {
         }
     }
 
-    fn panel(&self, bpp: usize) -> Panel {
+    fn panel(&self, width: u16, height: u16, bpp: usize) -> Panel {
+        *self.shown.borrow_mut() = vec![0; width as usize * height as usize * bpp];
         Panel {
             log: self.log.clone(),
             shown: self.shown.clone(),
             fail: self.fail.clone(),
             bpp,
+            width: width as usize,
+            written: Vec::new(),
         }
     }
 
@@ -138,7 +148,10 @@ impl Rig {
             Reset(self.log.clone()),
             DisplaySize::new(width, height),
         )
-        .buffered::<C, _>(Framebuffer::heap::<FB>(), self.panel(C::BYTES_PER_PIXEL))
+        .buffered::<C, _>(
+            Framebuffer::heap::<FB>(),
+            self.panel(width, height, C::BYTES_PER_PIXEL),
+        )
         .build(ColorMode::Rgb666, &mut Delay(self.log.clone()))
     }
 }
@@ -393,7 +406,7 @@ fn a_failed_flush_is_tried_again() {
     let (mut display, rig) = display_8x6();
     display.clear(Rgb565::RED).unwrap();
     *rig.fail.borrow_mut() = true;
-    assert_eq!(display.flush(), Err("present"));
+    assert_eq!(display.flush(), Err("write"));
     assert!(!display.is_clean());
     *rig.fail.borrow_mut() = false;
     display.flush().unwrap();

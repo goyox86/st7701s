@@ -6,26 +6,31 @@
 mod buffering;
 mod draw_target;
 mod readback;
+mod unbuffered;
 
-pub use buffering::{Area, Buffered, Framebuffer, ScanoutInterface, framebuffer_size};
+pub use buffering::{
+    Area, Buffered, DoubleBuffered, Framebuffer, ScanoutInterface, SwapInterface, framebuffer_size,
+};
+pub use unbuffered::Unbuffered;
 
 use embedded_graphics_core::pixelcolor::raw::{RawData, RawU16};
 use embedded_graphics_core::pixelcolor::{Rgb565, Rgb888, RgbColor};
-use embedded_graphics_core::prelude::PixelColor;
+use embedded_graphics_core::prelude::{PixelColor, Point, Size};
+use embedded_graphics_core::primitives::Rectangle;
 use embedded_hal::delay::DelayNs;
 
 use crate::{
-    ColorMode, ControllerInterface, DriverError, DriverResult, ResetInterface, St7701s,
-    St7701sBuilder,
+    ColorMode, ControllerInterface, DisplaySize, DriverError, DriverResult, ResetInterface,
+    St7701s, St7701sBuilder,
 };
 
-/// Pixel color encoding for the framebuffer.
+/// Pixel color encoding, as the host keeps pixels in memory.
 ///
 /// Pixels are little-endian, with the lowest bit of blue first, as RGB
 /// peripherals read them from memory. This is the opposite of what controllers
 /// with a serial pixel interface expect.
 pub trait St7701sColor: PixelColor + Copy {
-    /// Bytes each pixel takes in the framebuffer.
+    /// Bytes each pixel takes, from 1 to 4.
     const BYTES_PER_PIXEL: usize;
 
     /// Encode a single pixel into `out[..BYTES_PER_PIXEL]`.
@@ -100,13 +105,46 @@ impl St7701sColor for Rgb888 {
     }
 }
 
+/// The part of `area` on the display, if any.
+fn clip(area: &Rectangle, display: DisplaySize) -> Option<Area> {
+    let bounds = Rectangle::new(
+        Point::zero(),
+        Size::new(display.width as u32, display.height as u32),
+    );
+    let on = area.intersection(&bounds);
+    (!on.is_zero_sized()).then_some(Area {
+        x: on.top_left.x as u16,
+        y: on.top_left.y as u16,
+        width: on.size.width as u16,
+        height: on.size.height as u16,
+    })
+}
+
 impl<IFACE, RST> St7701sBuilder<IFACE, RST, ()>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
 {
-    /// Opt into a framebuffer with `DrawTarget` support, presented through
-    /// `scanout`.
+    /// Opt into `DrawTarget` support without a framebuffer in the driver: each
+    /// draw goes straight to `scanout`.
+    ///
+    /// ```ignore
+    /// .unbuffered::<Rgb565, _>(rgb_panel)
+    /// ```
+    pub fn unbuffered<COLOR: St7701sColor, S: ScanoutInterface>(
+        self,
+        scanout: S,
+    ) -> St7701sBuilder<IFACE, RST, Unbuffered<S, COLOR>> {
+        St7701sBuilder {
+            interface: self.interface,
+            reset: self.reset,
+            config: self.config,
+            init_commands: self.init_commands,
+            buffer: Unbuffered::new(scanout),
+        }
+    }
+
+    /// Opt into a framebuffer with `DrawTarget` support, flushed to `scanout`.
     ///
     /// ```ignore
     /// .buffered::<Rgb565, _>(Framebuffer::heap::<FB_SIZE>(), rgb_panel)
@@ -123,6 +161,58 @@ where
             init_commands: self.init_commands,
             buffer: Buffered::new(framebuffer, scanout),
         }
+    }
+
+    /// Opt into `DrawTarget` support that draws in the one of the host's two
+    /// frames that is not on show.
+    ///
+    /// ```ignore
+    /// .double_buffered::<Rgb565, _>(rgb_panel)
+    /// ```
+    pub fn double_buffered<COLOR: St7701sColor, S: SwapInterface>(
+        self,
+        scanout: S,
+    ) -> St7701sBuilder<IFACE, RST, DoubleBuffered<S, COLOR>> {
+        St7701sBuilder {
+            interface: self.interface,
+            reset: self.reset,
+            config: self.config,
+            init_commands: self.init_commands,
+            buffer: DoubleBuffered::new(scanout, self.config),
+        }
+    }
+}
+
+impl<IFACE, RST, S, COLOR> St7701sBuilder<IFACE, RST, Unbuffered<S, COLOR>>
+where
+    IFACE: ControllerInterface,
+    RST: ResetInterface,
+    S: ScanoutInterface,
+    COLOR: St7701sColor,
+{
+    /// Run the controller's init sequence, then start sending frames.
+    ///
+    /// Fails with [`DriverError::InvalidConfiguration`], before touching the
+    /// panel, if the display is empty.
+    #[allow(clippy::type_complexity)]
+    pub fn build<DELAY>(
+        self,
+        color: ColorMode,
+        delay: &mut DELAY,
+    ) -> DriverResult<St7701s<IFACE, RST, Unbuffered<S, COLOR>>, IFACE, RST, S::Error>
+    where
+        DELAY: DelayNs,
+    {
+        if framebuffer_size::<COLOR>(self.config) == 0 {
+            return Err(DriverError::InvalidConfiguration("Display has no pixels"));
+        }
+        let mut driver = self.init(color, delay)?;
+        driver
+            .buffer
+            .scanout
+            .start()
+            .map_err(DriverError::ScanoutError)?;
+        Ok(driver)
     }
 }
 
@@ -153,6 +243,46 @@ where
         if self.buffer.data.len() < frame {
             return Err(DriverError::InvalidConfiguration(
                 "Framebuffer smaller than the display",
+            ));
+        }
+        let mut driver = self.init(color, delay)?;
+        driver
+            .buffer
+            .scanout
+            .start()
+            .map_err(DriverError::ScanoutError)?;
+        Ok(driver)
+    }
+}
+
+impl<IFACE, RST, S, COLOR> St7701sBuilder<IFACE, RST, DoubleBuffered<S, COLOR>>
+where
+    IFACE: ControllerInterface,
+    RST: ResetInterface,
+    S: SwapInterface,
+    COLOR: St7701sColor,
+{
+    /// Run the controller's init sequence, then start sending frames.
+    ///
+    /// Fails with [`DriverError::InvalidConfiguration`], before touching the
+    /// panel, if the display is empty or either frame smaller than it.
+    #[allow(clippy::type_complexity)]
+    pub fn build<DELAY>(
+        self,
+        color: ColorMode,
+        delay: &mut DELAY,
+    ) -> DriverResult<St7701s<IFACE, RST, DoubleBuffered<S, COLOR>>, IFACE, RST, S::Error>
+    where
+        DELAY: DelayNs,
+    {
+        let frame = framebuffer_size::<COLOR>(self.config);
+        if frame == 0 {
+            return Err(DriverError::InvalidConfiguration("Display has no pixels"));
+        }
+        let (front, back) = self.buffer.scanout.frames();
+        if front.len() < frame || back.len() < frame {
+            return Err(DriverError::InvalidConfiguration(
+                "Frames smaller than the display",
             ));
         }
         let mut driver = self.init(color, delay)?;

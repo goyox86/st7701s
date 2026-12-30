@@ -21,8 +21,12 @@ Initial release, for ST7701S panels on the RGB interface.
 - **Command set** from the datasheet (V1.1, Sitronix, 2017/04), with the
   two banks of Command Table 2 in `commands::bk0` and `commands::bk1`.
 - **`embedded-graphics` feature** (on by default), with:
+  - `Unbuffered`, a `DrawTarget` without a framebuffer in the driver:
+    each draw goes straight to the host.
   - `Buffered`, a framebuffer that is a `DrawTarget` and a
     `ReadbackTarget` and tracks the rectangle that changed.
-  - `ScanoutInterface`, which presents that rectangle through the host's
-    RGB peripheral.
+  - `DoubleBuffered`, the same without a framebuffer in the driver: it
+    draws in the one of the host's two frames that is not on show.
+  - `ScanoutInterface`, through which the first two write to the host's
+    RGB peripheral, and `SwapInterface` for the third.
   - `St7701sColor`, a color trait with impls for `Rgb565` and `Rgb888`.

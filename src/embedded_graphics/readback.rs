@@ -10,7 +10,7 @@ use embedded_graphics_core::primitives::Rectangle;
 use embedded_graphics_readback::ReadbackTarget;
 
 use super::St7701sColor;
-use super::buffering::Buffered;
+use super::buffering::{Buffered, DoubleBuffered, SwapInterface};
 use crate::{ControllerInterface, ResetInterface, St7701s};
 
 /// Decode one bounds-checked framebuffer pixel.
@@ -81,6 +81,33 @@ where
     fn read_area(&self, area: &Rectangle, out: &mut [COLOR]) -> usize {
         read_area_from::<COLOR>(
             &self.buffer.data,
+            self.config.width,
+            self.config.height,
+            area,
+            out,
+        )
+    }
+}
+
+impl<IFACE, RST, S, COLOR> ReadbackTarget for St7701s<IFACE, RST, DoubleBuffered<S, COLOR>>
+where
+    IFACE: ControllerInterface,
+    RST: ResetInterface,
+    S: SwapInterface,
+    COLOR: St7701sColor,
+{
+    fn read_pixel(&self, point: Point) -> Option<COLOR> {
+        read_pixel_from::<COLOR>(
+            self.buffer.current(),
+            self.config.width,
+            self.config.height,
+            point,
+        )
+    }
+
+    fn read_area(&self, area: &Rectangle, out: &mut [COLOR]) -> usize {
+        read_area_from::<COLOR>(
+            self.buffer.current(),
             self.config.width,
             self.config.height,
             area,
