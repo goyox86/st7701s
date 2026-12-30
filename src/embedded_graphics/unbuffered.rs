@@ -93,7 +93,7 @@ where
             while done < on.width as usize {
                 let want = per_chunk.min(on.width as usize - done);
                 let mut got = 0;
-                // The slots first: they must not cost a color when they end.
+                // Slots first, so that `zip` takes no color past the last one.
                 for (px, color) in chunk[..want * bpp].chunks_exact_mut(bpp).zip(&mut colors) {
                     color.encode(px);
                     got += 1;

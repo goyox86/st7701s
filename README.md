@@ -36,7 +36,7 @@ use st7701s::{ColorMode, DisplaySize, St7701s, ThreeWireSpi};
 
 const SIZE: DisplaySize = DisplaySize::new(480, 864);
 
-// 1 us half periods. The controller needs 33 ns; allow for slow-rising pins.
+// 1 us half periods. The controller needs at least 33 ns.
 let spi = ThreeWireSpi::new(cs, scl, sda, spi_delay, 1_000).unwrap();
 
 let mut display = St7701s::builder(spi, reset, SIZE)

@@ -290,7 +290,7 @@ impl<S: SwapInterface, COLOR: St7701sColor> DoubleBuffered<S, COLOR> {
         Self {
             scanout,
             dirty: None,
-            // Nothing says that they start out the same.
+            // The frames may start out different.
             stale: Some(Area::whole(display)),
             _color: PhantomData,
         }

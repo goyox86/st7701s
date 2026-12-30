@@ -161,7 +161,7 @@ where
         I: IntoIterator<Item = Self::Color>,
     {
         let display = self.config;
-        // Not said to be overwritten: there may be too few colors.
+        // There may be too few colors to overwrite the area.
         let back = self.buffer.back(display, None);
         let changed = draw_contiguous(back, display, area, colors);
         self.buffer.mark(changed);
