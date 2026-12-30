@@ -25,6 +25,7 @@ use crate::{
 /// peripherals read them from memory. This is the opposite of what controllers
 /// with a serial pixel interface expect.
 pub trait St7701sColor: PixelColor + Copy {
+    /// Bytes each pixel takes in the framebuffer.
     const BYTES_PER_PIXEL: usize;
 
     /// Encode a single pixel into `out[..BYTES_PER_PIXEL]`.

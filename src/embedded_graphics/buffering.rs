@@ -8,7 +8,9 @@ use crate::{ControllerInterface, DisplaySize, ResetInterface, St7701s};
 
 /// Holds either a static or heap-allocated framebuffer.
 pub enum Framebuffer {
+    /// Borrowed for the rest of the program, such as from a `static`.
     Static(&'static mut [u8]),
+    /// Allocated; see [`heap`](Self::heap).
     Heap(Box<[u8]>),
 }
 
@@ -47,9 +49,13 @@ pub const fn framebuffer_size<COLOR: St7701sColor>(display: DisplaySize) -> usiz
 /// A rectangle of the display, in pixels. Never empty when the driver makes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Area {
+    /// Leftmost column.
     pub x: u16,
+    /// Topmost row.
     pub y: u16,
+    /// Number of columns.
     pub width: u16,
+    /// Number of rows.
     pub height: u16,
 }
 
@@ -73,6 +79,7 @@ impl Area {
 /// The host scans out memory of its own, so the driver's framebuffer can be
 /// drawn to at any time without half-drawn frames on the panel.
 pub trait ScanoutInterface {
+    /// What a failed start or present returns.
     type Error;
 
     /// Start sending frames. Called once, after the controller's init

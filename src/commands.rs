@@ -13,7 +13,8 @@
 /// No Operation (p.187)
 pub const NOP: u8 = 0x00;
 
-/// Software Reset — wait 5 ms, or 120 ms before Sleep Out (p.188)
+/// Software Reset — wait 5 ms, or 120 ms before Sleep Out if sent in sleep mode
+/// (p.188)
 pub const SWRESET: u8 = 0x01;
 
 /// Read Display ID (p.189)
@@ -49,10 +50,10 @@ pub const RDDSM: u8 = 0x0E;
 /// Read Display Self-Diagnostic Result (p.199)
 pub const RDDSDR: u8 = 0x0F;
 
-/// Sleep In (p.200)
+/// Sleep In — takes about 120 ms (p.200)
 pub const SLPIN: u8 = 0x10;
 
-/// Sleep Out — wait 120 ms before Sleep In (p.201)
+/// Sleep Out (p.201)
 pub const SLPOUT: u8 = 0x11;
 
 /// Partial Display Mode On (p.202)
@@ -258,6 +259,9 @@ pub mod bk0 {
     /// Color Control (p.276)
     pub const COLCTRL: u8 = 0xCD;
 
+    /// Spread Spectrum Control (p.277)
+    pub const SSCTRL: u8 = 0xCE;
+
     /// Sunlight Readable Enhancement (p.278)
     pub const SECTRL: u8 = 0xE0;
 
@@ -272,6 +276,12 @@ pub mod bk0 {
 
     /// Skin Tone Preservation Control (p.282)
     pub const SKCTRL: u8 = 0xE4;
+
+    /// NVM Address Setting Enable (p.283)
+    pub const NVMSETE: u8 = 0xEA;
+
+    /// CABC Control (p.284)
+    pub const CABCCTRL: u8 = 0xEE;
 }
 
 /// Command Table 2, bank 1: voltages, power and MIPI settings.

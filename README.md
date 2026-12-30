@@ -15,12 +15,17 @@ and your RGB peripheral must keep sending it frames.
 - `embedded-graphics` `DrawTarget`, with an `Rgb565` or `Rgb888` framebuffer.
 - Presents only the rectangle that changed.
 - Framebuffer read-back through `ReadbackTarget`.
-- Command constants, in `commands`.
+- Constants for the datasheet's commands, in `commands`.
 
 It needs `alloc`. Without the default `embedded-graphics` feature, only the setup
 and control commands are left.
 
 ## Usage
+
+```toml
+[dependencies]
+st7701s = "0.1"
+```
 
 ```rust,ignore
 use embedded_graphics::pixelcolor::Rgb565;
