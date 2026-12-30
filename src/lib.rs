@@ -29,12 +29,14 @@
 //! let mut display = St7701s::builder(spi, NoReset, size)
 //!     .with_init_commands(PANEL_INIT)
 //!     .buffered::<Rgb565, _>(Framebuffer::heap::<FB>(), rgb_panel)
-//!     .build(ColorMode::Rgb666, &mut delay)?;
+//!     .build(ColorMode::Rgb565, &mut delay)
+//!     .unwrap();
 //!
 //! Circle::new(Point::new(100, 100), 50)
 //!     .into_styled(PrimitiveStyle::with_fill(Rgb565::RED))
-//!     .draw(&mut display)?;
-//! display.flush()?;  // presents only the affected rectangle
+//!     .draw(&mut display)
+//!     .unwrap(); // cannot fail
+//! display.flush().unwrap(); // presents only the affected rectangle
 //! ```
 //!
 //! ## Panel settings
@@ -46,6 +48,7 @@
 //! See [`commands`] for the register set from the datasheet.
 
 #![no_std]
+#![warn(missing_docs)]
 
 extern crate alloc;
 
@@ -71,11 +74,14 @@ use embedded_hal::delay::DelayNs;
 /// Display dimensions in pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DisplaySize {
+    /// Pixels per row.
     pub width: u16,
+    /// Number of rows.
     pub height: u16,
 }
 
 impl DisplaySize {
+    /// A display of `width` by `height` pixels.
     pub const fn new(width: u16, height: u16) -> Self {
         Self { width, height }
     }
@@ -88,9 +94,13 @@ impl DisplaySize {
 /// Driver errors, generic over the interface, reset and scan-out error types.
 #[derive(Debug)]
 pub enum DriverError<InterfaceError, ResetError, ScanoutError = Infallible> {
+    /// The [`ControllerInterface`] failed.
     InterfaceError(InterfaceError),
+    /// The [`ResetInterface`] failed.
     ResetError(ResetError),
+    /// The `ScanoutInterface` failed.
     ScanoutError(ScanoutError),
+    /// The settings do not fit together; the text says why.
     InvalidConfiguration(&'static str),
 }
 
@@ -107,6 +117,7 @@ pub type DriverResult<T, IFACE, RST, S = Infallible> = Result<
 /// Command interface of the ST7701S. With the RGB interface this is always
 /// the serial one; see [`ThreeWireSpi`].
 pub trait ControllerInterface {
+    /// What a failed transfer returns.
     type Error;
 
     /// Send a command byte with no parameters.
@@ -118,12 +129,13 @@ pub trait ControllerInterface {
 
 /// Hardware reset control for the ST7701S.
 pub trait ResetInterface {
+    /// What a failed reset returns.
     type Error;
 
     /// Perform the hardware reset sequence.
     ///
     /// Per the ST7701S datasheet (section 7.5.5, p.54): pull RESX low for
-    /// >= 10us, then high, then wait >= 120ms before Sleep Out.
+    /// at least 10 µs, then high, then wait 120 ms before Sleep Out.
     fn reset(&mut self) -> Result<(), Self::Error>;
 }
 
@@ -163,6 +175,7 @@ pub enum ColorMode {
 }
 
 impl ColorMode {
+    /// The parameter for [`COLMOD`](commands::COLMOD).
     pub const fn colmod_param(&self) -> u8 {
         match self {
             ColorMode::Rgb565 => 0x50,
