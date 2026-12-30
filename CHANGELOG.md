@@ -7,7 +7,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 While the crate is pre-`1.0`, breaking changes bump the **minor**
 version (`0.y`), per SemVer's `0.x` rule.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-30
 
 Initial release, for ST7701S panels on the RGB interface.
 

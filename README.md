@@ -22,6 +22,11 @@ and control commands are left.
 
 ## Usage
 
+```toml
+[dependencies]
+st7701s = "0.1"
+```
+
 ```rust,ignore
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
