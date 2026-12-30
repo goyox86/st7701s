@@ -1,7 +1,7 @@
 //! On its own, as overflowing the stack takes the whole test binary down.
 #![cfg(feature = "embedded-graphics")]
 
-use st7701::Framebuffer;
+use st7701s::Framebuffer;
 
 #[test]
 fn heap_framebuffer_does_not_pass_through_the_stack() {

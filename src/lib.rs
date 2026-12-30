@@ -1,4 +1,4 @@
-//! # ST7701 Driver Crate
+//! # ST7701S Driver Crate
 //!
 //! An `embedded-graphics` compatible driver for the Sitronix ST7701S TFT-LCD
 //! display controller (up to 480x864, 16.7M color).

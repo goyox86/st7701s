@@ -7,7 +7,7 @@ use embedded_graphics::pixelcolor::{Rgb565, Rgb888};
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics_readback::ReadbackTarget;
-use st7701::{
+use st7701s::{
     Area, Buffered, ColorMode, ControllerInterface, DisplaySize, DriverError, Framebuffer,
     InitCommand, NoReset, ResetInterface, ScanoutInterface, St7701, St7701Color, commands,
     framebuffer_size,

@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use embedded_hal::delay::DelayNs;
 use embedded_hal::digital::{ErrorType, OutputPin};
-use st7701::{ControllerInterface, ThreeWireSpi};
+use st7701s::{ControllerInterface, ThreeWireSpi};
 
 /// A controller that samples SDA on SCL's rising edge while CS is low.
 #[derive(Default)]

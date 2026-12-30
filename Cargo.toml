@@ -1,12 +1,12 @@
 [package]
 edition = "2024"
-name = "st7701"
+name = "st7701s"
 version = "0.1.0"
 description = "A Rust driver for the ST7701S TFT-LCD display controller with an RGB interface"
 license = "MIT OR Apache-2.0"
 keywords = ["embedded", "driver", "display", "st7701", "no_std"]
 categories = ["embedded", "graphics"]
-repository = "https://github.com/goyox86/st7701"
+repository = "https://github.com/goyox86/st7701s"
 readme = "README.md"
 exclude = ["Cargo.lock", ".gitignore"]
 
