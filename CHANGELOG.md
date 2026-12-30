@@ -25,4 +25,4 @@ Initial release, for ST7701S panels on the RGB interface.
     `ReadbackTarget` and tracks the rectangle that changed.
   - `ScanoutInterface`, which presents that rectangle through the host's
     RGB peripheral.
-  - `St7701Color`, a color trait with impls for `Rgb565` and `Rgb888`.
+  - `St7701sColor`, a color trait with impls for `Rgb565` and `Rgb888`.

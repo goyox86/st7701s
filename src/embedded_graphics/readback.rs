@@ -1,7 +1,7 @@
 //! `ReadbackTarget` implementation, reading from the framebuffer.
 //!
 //! Reads are the inverse of the [`DrawTarget`](embedded_graphics_core::draw_target::DrawTarget)
-//! write path: same `y * stride + x * bpp` addressing, [`St7701Color::decode`]
+//! write path: same `y * stride + x * bpp` addressing, [`St7701sColor::decode`]
 //! instead of `encode`. [`read_area`](ReadbackTarget::read_area) is overridden
 //! to walk the framebuffer row-major rather than recompute the offset per pixel.
 
@@ -9,13 +9,13 @@ use embedded_graphics_core::geometry::Point;
 use embedded_graphics_core::primitives::Rectangle;
 use embedded_graphics_readback::ReadbackTarget;
 
-use super::St7701Color;
+use super::St7701sColor;
 use super::buffering::Buffered;
-use crate::{ControllerInterface, ResetInterface, St7701};
+use crate::{ControllerInterface, ResetInterface, St7701s};
 
 /// Decode one bounds-checked framebuffer pixel.
 #[inline]
-fn read_pixel_from<COLOR: St7701Color>(
+fn read_pixel_from<COLOR: St7701sColor>(
     fb: &[u8],
     width: u16,
     height: u16,
@@ -34,7 +34,7 @@ fn read_pixel_from<COLOR: St7701Color>(
 /// [`ReadbackTarget::read_area`] semantics but addresses the framebuffer
 /// directly.
 #[inline]
-fn read_area_from<COLOR: St7701Color>(
+fn read_area_from<COLOR: St7701sColor>(
     fb: &[u8],
     width: u16,
     height: u16,
@@ -63,11 +63,11 @@ fn read_area_from<COLOR: St7701Color>(
     written
 }
 
-impl<IFACE, RST, S, COLOR> ReadbackTarget for St7701<IFACE, RST, Buffered<S, COLOR>>
+impl<IFACE, RST, S, COLOR> ReadbackTarget for St7701s<IFACE, RST, Buffered<S, COLOR>>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
-    COLOR: St7701Color,
+    COLOR: St7701sColor,
 {
     fn read_pixel(&self, point: Point) -> Option<COLOR> {
         read_pixel_from::<COLOR>(

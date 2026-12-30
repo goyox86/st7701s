@@ -1,4 +1,4 @@
-//! `embedded-graphics` integration for the ST7701 driver.
+//! `embedded-graphics` integration for the ST7701S driver.
 //!
 //! Compiled only when the `embedded-graphics` cargo feature is enabled (on by
 //! default).
@@ -15,8 +15,8 @@ use embedded_graphics_core::prelude::PixelColor;
 use embedded_hal::delay::DelayNs;
 
 use crate::{
-    ColorMode, ControllerInterface, DriverError, DriverResult, ResetInterface, St7701,
-    St7701Builder,
+    ColorMode, ControllerInterface, DriverError, DriverResult, ResetInterface, St7701s,
+    St7701sBuilder,
 };
 
 /// Pixel color encoding for the framebuffer.
@@ -24,7 +24,7 @@ use crate::{
 /// Pixels are little-endian, with the lowest bit of blue first, as RGB
 /// peripherals read them from memory. This is the opposite of what controllers
 /// with a serial pixel interface expect.
-pub trait St7701Color: PixelColor + Copy {
+pub trait St7701sColor: PixelColor + Copy {
     const BYTES_PER_PIXEL: usize;
 
     /// Encode a single pixel into `out[..BYTES_PER_PIXEL]`.
@@ -45,7 +45,7 @@ pub trait St7701Color: PixelColor + Copy {
     }
 }
 
-impl St7701Color for Rgb565 {
+impl St7701sColor for Rgb565 {
     const BYTES_PER_PIXEL: usize = 2;
 
     #[inline]
@@ -85,7 +85,7 @@ impl St7701Color for Rgb565 {
     }
 }
 
-impl St7701Color for Rgb888 {
+impl St7701sColor for Rgb888 {
     const BYTES_PER_PIXEL: usize = 3;
 
     #[inline]
@@ -99,7 +99,7 @@ impl St7701Color for Rgb888 {
     }
 }
 
-impl<IFACE, RST> St7701Builder<IFACE, RST, ()>
+impl<IFACE, RST> St7701sBuilder<IFACE, RST, ()>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -110,12 +110,12 @@ where
     /// ```ignore
     /// .buffered::<Rgb565, _>(Framebuffer::heap::<FB_SIZE>(), rgb_panel)
     /// ```
-    pub fn buffered<COLOR: St7701Color, S: ScanoutInterface>(
+    pub fn buffered<COLOR: St7701sColor, S: ScanoutInterface>(
         self,
         framebuffer: Framebuffer,
         scanout: S,
-    ) -> St7701Builder<IFACE, RST, Buffered<S, COLOR>> {
-        St7701Builder {
+    ) -> St7701sBuilder<IFACE, RST, Buffered<S, COLOR>> {
+        St7701sBuilder {
             interface: self.interface,
             reset: self.reset,
             config: self.config,
@@ -125,12 +125,12 @@ where
     }
 }
 
-impl<IFACE, RST, S, COLOR> St7701Builder<IFACE, RST, Buffered<S, COLOR>>
+impl<IFACE, RST, S, COLOR> St7701sBuilder<IFACE, RST, Buffered<S, COLOR>>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
     S: ScanoutInterface,
-    COLOR: St7701Color,
+    COLOR: St7701sColor,
 {
     /// Run the controller's init sequence, then start the scan-out.
     ///
@@ -141,7 +141,7 @@ where
         self,
         color: ColorMode,
         delay: &mut DELAY,
-    ) -> DriverResult<St7701<IFACE, RST, Buffered<S, COLOR>>, IFACE, RST, S::Error>
+    ) -> DriverResult<St7701s<IFACE, RST, Buffered<S, COLOR>>, IFACE, RST, S::Error>
     where
         DELAY: DelayNs,
     {

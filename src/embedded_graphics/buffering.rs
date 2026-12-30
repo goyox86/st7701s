@@ -3,8 +3,8 @@
 use alloc::boxed::Box;
 use core::marker::PhantomData;
 
-use super::St7701Color;
-use crate::{ControllerInterface, DisplaySize, ResetInterface, St7701};
+use super::St7701sColor;
+use crate::{ControllerInterface, DisplaySize, ResetInterface, St7701s};
 
 /// Holds either a static or heap-allocated framebuffer.
 pub enum Framebuffer {
@@ -40,7 +40,7 @@ impl core::ops::DerefMut for Framebuffer {
 }
 
 /// Bytes in a frame of `COLOR` pixels.
-pub const fn framebuffer_size<COLOR: St7701Color>(display: DisplaySize) -> usize {
+pub const fn framebuffer_size<COLOR: St7701sColor>(display: DisplaySize) -> usize {
     display.width as usize * display.height as usize * COLOR::BYTES_PER_PIXEL
 }
 
@@ -91,15 +91,15 @@ pub trait ScanoutInterface {
 ///
 /// All `DrawTarget` operations write to the internal framebuffer and
 /// automatically track the rectangle they modified.
-/// [`flush()`](St7701::flush) presents only that rectangle.
-pub struct Buffered<S, COLOR: St7701Color = embedded_graphics_core::pixelcolor::Rgb565> {
+/// [`flush()`](St7701s::flush) presents only that rectangle.
+pub struct Buffered<S, COLOR: St7701sColor = embedded_graphics_core::pixelcolor::Rgb565> {
     pub(crate) data: Framebuffer,
     pub(crate) dirty: Option<Area>,
     pub(crate) scanout: S,
     _color: PhantomData<COLOR>,
 }
 
-impl<S, COLOR: St7701Color> Buffered<S, COLOR> {
+impl<S, COLOR: St7701sColor> Buffered<S, COLOR> {
     pub(super) fn new(data: Framebuffer, scanout: S) -> Self {
         Self {
             data,
@@ -115,12 +115,12 @@ impl<S, COLOR: St7701Color> Buffered<S, COLOR> {
     }
 }
 
-impl<IFACE, RST, S, COLOR> St7701<IFACE, RST, Buffered<S, COLOR>>
+impl<IFACE, RST, S, COLOR> St7701s<IFACE, RST, Buffered<S, COLOR>>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
     S: ScanoutInterface,
-    COLOR: St7701Color,
+    COLOR: St7701sColor,
 {
     /// Present the dirty region of the framebuffer.
     ///

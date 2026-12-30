@@ -18,15 +18,15 @@
 //!
 //! | Mode | Type | RAM | `DrawTarget` | Pixels |
 //! |------|------|-----|--------------|--------|
-//! | Control only (default) | `St7701<I, R>` | 0 | No | Yours to send |
-//! | **Buffered** | `St7701<I, R, Buffered<S, C>>` | 1x FB | Yes (infallible) | `flush()` (dirty-aware) |
+//! | Control only (default) | `St7701s<I, R>` | 0 | No | Yours to send |
+//! | **Buffered** | `St7701s<I, R, Buffered<S, C>>` | 1x FB | Yes (infallible) | `flush()` (dirty-aware) |
 //!
 //! In the buffered mode all `DrawTarget` operations write to an internal
 //! framebuffer and track the rectangle they changed.
 //! `flush()` presents only that rectangle through the `ScanoutInterface`.
 //!
 //! ```ignore
-//! let mut display = St7701::builder(spi, NoReset, size)
+//! let mut display = St7701s::builder(spi, NoReset, size)
 //!     .with_init_commands(PANEL_INIT)
 //!     .buffered::<Rgb565, _>(Framebuffer::heap::<FB>(), rgb_panel)
 //!     .build(ColorMode::Rgb666, &mut delay)?;
@@ -186,7 +186,7 @@ pub type InitCommand = (u8, &'static [u8], u16);
 /// - `RST`: reset pin ([`ResetInterface`])
 /// - `BUF`: buffer state — `()` for control only (default), or `Buffered` when
 ///   the `embedded-graphics` feature is enabled.
-pub struct St7701<IFACE, RST, BUF = ()>
+pub struct St7701s<IFACE, RST, BUF = ()>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -198,11 +198,11 @@ where
     pub(crate) buffer: BUF,
 }
 
-/// Builder for [`St7701`].
+/// Builder for [`St7701s`].
 ///
 /// Defaults to a control-only instance. With the `embedded-graphics` feature,
 /// call `.buffered()` before `.build()` for one that is a `DrawTarget`.
-pub struct St7701Builder<IFACE, RST, BUF = ()>
+pub struct St7701sBuilder<IFACE, RST, BUF = ()>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -214,7 +214,7 @@ where
     pub(crate) buffer: BUF,
 }
 
-impl<IFACE, RST, BUF> St7701Builder<IFACE, RST, BUF>
+impl<IFACE, RST, BUF> St7701sBuilder<IFACE, RST, BUF>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -234,11 +234,11 @@ where
         self,
         color: ColorMode,
         delay: &mut DELAY,
-    ) -> DriverResult<St7701<IFACE, RST, BUF>, IFACE, RST, S>
+    ) -> DriverResult<St7701s<IFACE, RST, BUF>, IFACE, RST, S>
     where
         DELAY: DelayNs,
     {
-        let mut driver = St7701 {
+        let mut driver = St7701s {
             interface: self.interface,
             reset: self.reset,
             config: self.config,
@@ -251,7 +251,7 @@ where
     }
 }
 
-impl<IFACE, RST> St7701Builder<IFACE, RST, ()>
+impl<IFACE, RST> St7701sBuilder<IFACE, RST, ()>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -261,7 +261,7 @@ where
         self,
         color: ColorMode,
         delay: &mut DELAY,
-    ) -> DriverResult<St7701<IFACE, RST>, IFACE, RST>
+    ) -> DriverResult<St7701s<IFACE, RST>, IFACE, RST>
     where
         DELAY: DelayNs,
     {
@@ -297,7 +297,7 @@ fn run_init<IFACE: ControllerInterface, DELAY: DelayNs>(
     Ok(())
 }
 
-impl<IFACE, RST> St7701<IFACE, RST>
+impl<IFACE, RST> St7701s<IFACE, RST>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
@@ -305,11 +305,15 @@ where
     /// Create a builder.
     ///
     /// ```ignore
-    /// let panel = St7701::builder(iface, reset, size)
+    /// let panel = St7701s::builder(iface, reset, size)
     ///     .build(ColorMode::Rgb565, &mut delay)?;
     /// ```
-    pub fn builder(interface: IFACE, reset: RST, config: DisplaySize) -> St7701Builder<IFACE, RST> {
-        St7701Builder {
+    pub fn builder(
+        interface: IFACE,
+        reset: RST,
+        config: DisplaySize,
+    ) -> St7701sBuilder<IFACE, RST> {
+        St7701sBuilder {
             interface,
             reset,
             config,
@@ -323,7 +327,7 @@ where
 // Methods available on ALL variants
 // ---------------------------------------------------------------------------
 
-impl<IFACE, RST, BUF> St7701<IFACE, RST, BUF>
+impl<IFACE, RST, BUF> St7701s<IFACE, RST, BUF>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,

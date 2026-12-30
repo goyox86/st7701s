@@ -9,7 +9,7 @@ use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics_readback::ReadbackTarget;
 use st7701s::{
     Area, Buffered, ColorMode, ControllerInterface, DisplaySize, DriverError, Framebuffer,
-    InitCommand, NoReset, ResetInterface, ScanoutInterface, St7701, St7701Color, commands,
+    InitCommand, NoReset, ResetInterface, ScanoutInterface, St7701s, St7701sColor, commands,
     framebuffer_size,
 };
 
@@ -101,7 +101,7 @@ impl ScanoutInterface for Panel {
     }
 }
 
-type Display<C = Rgb565> = St7701<Interface, Reset, Buffered<Panel, C>>;
+type Display<C = Rgb565> = St7701s<Interface, Reset, Buffered<Panel, C>>;
 
 struct Rig {
     log: Log,
@@ -128,12 +128,12 @@ impl Rig {
     }
 
     #[allow(clippy::type_complexity)]
-    fn build<C: St7701Color, const FB: usize>(
+    fn build<C: St7701sColor, const FB: usize>(
         &self,
         width: u16,
         height: u16,
     ) -> Result<Display<C>, DriverError<(), (), &'static str>> {
-        St7701::builder(
+        St7701s::builder(
             Interface(self.log.clone()),
             Reset(self.log.clone()),
             DisplaySize::new(width, height),
@@ -204,7 +204,7 @@ fn colmod_params() {
 #[test]
 fn control_methods_send_their_commands() {
     let log = Log::default();
-    let mut panel = St7701::builder(
+    let mut panel = St7701s::builder(
         Interface(log.clone()),
         Reset(log.clone()),
         DisplaySize::new(8, 6),
@@ -271,7 +271,7 @@ fn custom_init_replaces_the_default() {
         (0x29, &[], 0),
     ];
     let log = Log::default();
-    let panel = St7701::builder(Interface(log.clone()), NoReset, DisplaySize::new(8, 6))
+    let panel = St7701s::builder(Interface(log.clone()), NoReset, DisplaySize::new(8, 6))
         .with_init_commands(INIT)
         .build(ColorMode::Rgb565, &mut Delay(log.clone()))
         .unwrap();

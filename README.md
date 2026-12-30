@@ -1,8 +1,7 @@
 # st7701s
 
 A `no_std` driver for the Sitronix ST7701S display controller (up to 480x864,
-16.7M colors) on its RGB interface, as on the Makerfabs MaTouch ESP32-S3 2.1"
-(480x480).
+16.7M colors) on its RGB interface.
 
 The ST7701S has no display RAM. The driver sets it up over a 3-wire serial link,
 and your RGB peripheral must keep sending it frames.
@@ -28,19 +27,19 @@ use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{Circle, PrimitiveStyle};
 use st7701s::{
-    ColorMode, DisplaySize, Framebuffer, NoReset, St7701, ThreeWireSpi, framebuffer_size,
+    ColorMode, DisplaySize, Framebuffer, St7701s, ThreeWireSpi, framebuffer_size,
 };
 
-const SIZE: DisplaySize = DisplaySize::new(480, 480);
+const SIZE: DisplaySize = DisplaySize::new(480, 864);
 const FB_SIZE: usize = framebuffer_size::<Rgb565>(SIZE);
 
-// 4 us half periods, for an open-drain SDA with a 10k pull-up
-let spi = ThreeWireSpi::new(cs, scl, sda, spi_delay, 4_000).unwrap();
+// 1 us half periods. The controller needs 33 ns; allow for slow-rising pins.
+let spi = ThreeWireSpi::new(cs, scl, sda, spi_delay, 1_000).unwrap();
 
-let mut display = St7701::builder(spi, NoReset, SIZE)
+let mut display = St7701s::builder(spi, reset, SIZE)
     .with_init_commands(PANEL_INIT)
     .buffered::<Rgb565, _>(Framebuffer::heap::<FB_SIZE>(), rgb_panel)
-    .build(ColorMode::Rgb666, &mut delay)
+    .build(ColorMode::Rgb565, &mut delay)
     .unwrap();
 
 Circle::new(Point::new(100, 100), 50)
@@ -59,15 +58,14 @@ format. It is only sent by the default init sequence.
 Pass the panel vendor's settings. They replace the default sequence:
 
 ```rust,ignore
-use st7701s::commands::{CND2BKXSEL, COLMOD, COMMAND1, DISPON, SLPOUT, SWRESET, bank, bk0};
+use st7701s::commands::{CND2BKXSEL, COLMOD, COMMAND1, DISPON, SLPOUT, SWRESET, bank};
 
 static PANEL_INIT: &[st7701s::InitCommand] = &[
     (SWRESET, &[], 120), // needed with `NoReset`
     (CND2BKXSEL, &bank(0), 0),
-    (bk0::LNESET, &[0x3B, 0x00], 0), // 480 lines
-    // ... the rest of the vendor's settings ...
+    // ... the panel's settings in bank 0, then in the other banks ...
     (CND2BKXSEL, &COMMAND1, 0),
-    (COLMOD, &[0x60], 0), // 18 data lines
+    (COLMOD, &[0x50], 0), // 16 data lines
     (SLPOUT, &[], 120),
     (DISPON, &[], 0),
 ];

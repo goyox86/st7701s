@@ -1,8 +1,8 @@
 //! `DrawTarget` implementation — writes to the framebuffer, flushed explicitly.
 
-use super::St7701Color;
+use super::St7701sColor;
 use super::buffering::{Area, Buffered, framebuffer_size};
-use crate::{ControllerInterface, DisplaySize, ResetInterface, St7701};
+use crate::{ControllerInterface, DisplaySize, ResetInterface, St7701s};
 use embedded_graphics_core::draw_target::DrawTarget;
 use embedded_graphics_core::prelude::*;
 use embedded_graphics_core::primitives::Rectangle;
@@ -22,11 +22,11 @@ fn clip(area: &Rectangle, display: DisplaySize) -> Option<Area> {
     })
 }
 
-impl<IFACE, RST, S, COLOR> DrawTarget for St7701<IFACE, RST, Buffered<S, COLOR>>
+impl<IFACE, RST, S, COLOR> DrawTarget for St7701s<IFACE, RST, Buffered<S, COLOR>>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
-    COLOR: St7701Color,
+    COLOR: St7701sColor,
 {
     type Color = COLOR;
     type Error = core::convert::Infallible;
@@ -131,11 +131,11 @@ where
     }
 }
 
-impl<IFACE, RST, S, COLOR> OriginDimensions for St7701<IFACE, RST, Buffered<S, COLOR>>
+impl<IFACE, RST, S, COLOR> OriginDimensions for St7701s<IFACE, RST, Buffered<S, COLOR>>
 where
     IFACE: ControllerInterface,
     RST: ResetInterface,
-    COLOR: St7701Color,
+    COLOR: St7701sColor,
 {
     fn size(&self) -> Size {
         Size::new(self.config.width as u32, self.config.height as u32)
